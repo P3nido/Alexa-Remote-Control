@@ -242,6 +242,11 @@ export function createServiceConnection(options: CreateServiceConnectionOptions)
     async syncAuth(sync) {
       if (host) {
         await host.syncAuth(sync);
+        if (sync.session !== null) {
+          // Same as the IPC path ("integration.alexa.credentials.sync" ensures right after the sync):
+          // provision and connect right after sign-in instead of waiting for the next background tick.
+          await host.ensureAlexaProvisioned().catch(() => undefined);
+        }
         return;
       }
       // args = AuthSessionSyncSchema; data (CredentialsSyncResultSchema) is not needed here.

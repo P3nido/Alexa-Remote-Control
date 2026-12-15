@@ -164,3 +164,10 @@ care about. The Windows-service wrapper is described in `scripts/windows/README.
 - **Electron GPU process fails in restricted sessions** (`GPU process exited ... -1073741790`). `apps/desktop/scripts/dev.mjs` honors
   `REMOTERELAY_DISABLE_GPU=1` (adds `--disable-gpu --in-process-gpu`).
 - The Vite dev server listens on `http://localhost:5173/` (IPv6 `[::1]`), not `127.0.0.1`.
+- **Renderer crash in restricted sessions.** In a session that restricts child processes of the Chromium sandbox (for example an
+  automation sandbox), the packaged app logs `Renderer process crashed` and no window appears, because the window is only shown on
+  `ready-to-show`. Launching with `--no-sandbox` (diagnostic only, never for normal use) loads the page, the preload bridge
+  (`window.remoteRelayDesktop`) and the full flow. A normal double-click launch from the desktop is not affected.
+- **Provisioning right after sign-in (fixed).** In embedded mode the desktop app now provisions the Alexa device and connects MQTT
+  immediately after sign-in, like the IPC path, instead of waiting for the next 15-minute background tick. Verified on the packaged
+  build: sign-in, provisioning, MQTT connected, and `power.turn_off` acked `SUCCEEDED` with `executionStatus: dry_run`.
