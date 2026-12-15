@@ -1,0 +1,18 @@
+<service>
+  <!--
+    WinSW configuration for the RemoteRelay rebuild daemon.
+    WinSW reads this file when its own executable has the same base name, for example
+    WinSW-x64.exe with WinSW-x64.xml. scripts/windows/install-service.ps1 copies it for you.
+    Set workingdirectory below to the absolute repository root before installing.
+  -->
+  <id>remoterelay-rebuild</id>
+  <name>RemoteRelay Rebuild Service</name>
+  <description>RemoteRelay rebuild service host (MQTT, power, telemetry and local IPC). Power is dry-run by default.</description>
+  <executable>node</executable>
+  <arguments>node_modules/tsx/dist/cli.mjs apps/daemon/src/main.ts</arguments>
+  <workingdirectory>C:\path\to\rebuild</workingdirectory>
+  <env name="REMOTERELAY_POWER_DRY_RUN" value="1"/>
+  <startmode>Automatic</startmode>
+  <log mode="roll"/>
+  <onfailure action="restart" delay="10 sec"/>
+</service>

@@ -1,0 +1,33 @@
+{
+  "name": "remoterelay-rebuild",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reverse-engineering study of a desktop daemon (Alexa -> MQTT -> PC) running against a local mock cloud.",
+  "workspaces": [
+    "packages/shared",
+    "packages/core",
+    "apps/mock-cloud",
+    "apps/daemon",
+    "apps/desktop"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:e2e": "vitest run tests/e2e",
+    "mock-cloud": "npm run start -w @remoterelay/mock-cloud",
+    "send-command": "npm run send-command -w @remoterelay/mock-cloud --",
+    "daemon": "npm run start -w @remoterelay/daemon",
+    "desktop:dev": "npm run dev -w @remoterelay/desktop",
+    "desktop:build": "npm run build -w @remoterelay/desktop"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}

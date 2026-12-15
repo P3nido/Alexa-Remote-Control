@@ -1,0 +1,17 @@
+appId: dev.local.remoterelay.rebuild
+productName: RemoteRelay Rebuild
+directories:
+  output: release
+files:
+  - dist/**
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+icon: build/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

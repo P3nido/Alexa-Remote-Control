@@ -1,0 +1,33 @@
+{
+  "name": "@remoterelay/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure daemon logic (no Electron): command model, routing, licensing, provisioning, MQTT runtime, power, telemetry, config/secrets, service IPC, integration adapters.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./policy": {
+      "types": "./src/policy/index.ts",
+      "default": "./src/policy/index.ts"
+    },
+    "./alexa": {
+      "types": "./src/alexa/index.ts",
+      "default": "./src/alexa/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@remoterelay/shared": "*",
+    "mqtt": "^5.10.3",
+    "node-forge": "^1.3.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node-forge": "^1.3.11"
+  }
+}
