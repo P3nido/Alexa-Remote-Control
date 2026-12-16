@@ -1,4 +1,4 @@
-# REA Remote Control
+# Alexa Remote Control
 
 A reverse-engineering study of a desktop daemon for voice control of a Windows PC through Alexa
 (cloud, then MQTT, then a local daemon), written in TypeScript. It talks only to a **local mock
