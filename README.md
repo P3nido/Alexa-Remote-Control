@@ -4,6 +4,22 @@ A reverse-engineering study of a desktop daemon for voice control of a Windows P
 (cloud, then MQTT, then a local daemon), written in TypeScript. It talks only to a **local mock
 cloud** and contains no production endpoints, client ids or domains.
 
+> 🚧 **Status: work in progress.** This project is under active development and is not finished.
+> The architecture, the mock cloud, the daemon and the desktop app already run end to end locally,
+> but new features are still being added and parts of the interface may change.
+
+### What works today
+
+- Simulated Alexa commands flowing through the mock cloud, MQTT and the local daemon.
+- Power actions (shutdown, hibernate, suspend) in dry-run mode by default.
+- Headless daemon and Electron desktop app, with unit and end-to-end tests.
+
+### Not implemented yet
+
+- Remote key and shortcut commands over Alexa (currently `NOT_IMPLEMENTED` unless extended routing is enabled).
+- HomeKit and Matter integrations (currently stubs).
+- Further features are planned and will be listed here as they are built.
+
 ## Scope and safety
 
 - Everything runs locally and offline: a mock cloud (HTTP `/v1` plus an aedes MQTT broker), a
