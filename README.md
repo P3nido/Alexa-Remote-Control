@@ -1,123 +1,85 @@
 # Alexa Remote Control
 
-A reverse-engineering study of a desktop daemon for voice control of a Windows PC through Alexa
-(cloud, then MQTT, then a local daemon), written in TypeScript. It talks only to a **local mock
-cloud** and contains no production endpoints, client ids or domains.
+Estudo de arquitetura para controlar um PC com Windows por voz através da Alexa. O comando segue o caminho **nuvem → MQTT → daemon local**, que executa a ação no computador.
 
-> 🚧 **Status: work in progress.** This project is under active development and is not finished.
-> The architecture, the mock cloud, the daemon and the desktop app already run end to end locally,
-> but new features are still being added and parts of the interface may change.
+Tudo roda **localmente**, contra uma nuvem simulada (*mock cloud*) criada no próprio projeto. Não há endpoints, client ids ou domínios de produção.
 
-### What works today
+> 🚧 **Em desenvolvimento.** O fluxo completo já funciona localmente, mas novas funcionalidades ainda estão sendo adicionadas e partes da interface podem mudar.
 
-- Simulated Alexa commands flowing through the mock cloud, MQTT and the local daemon.
-- Power actions (shutdown, hibernate, suspend) in dry-run mode by default.
-- Headless daemon and Electron desktop app, with unit and end-to-end tests.
+## O que já funciona
 
-### Not implemented yet
+- Comandos simulados da Alexa passando pelo mock cloud, pelo MQTT e pelo daemon local.
+- Ações de energia (desligar, hibernar, suspender) em modo **dry-run** por padrão.
+- Daemon sem interface e app desktop em Electron, com testes unitários e end-to-end.
 
-- Remote key and shortcut commands over Alexa (currently `NOT_IMPLEMENTED` unless extended routing is enabled).
-- HomeKit and Matter integrations (currently stubs).
-- Further features are planned and will be listed here as they are built.
+## O que ainda não está pronto
 
-## Scope and safety
+- Comandos de tecla e atalho pela Alexa (retornam `NOT_IMPLEMENTED`).
+- Integrações HomeKit e Matter (apenas esboços).
 
-- Everything runs locally and offline: a mock cloud (HTTP `/v1` plus an aedes MQTT broker), a
-  headless service daemon, and an Electron desktop app.
-- **Power actions are dry-run by default.** Real shutdown, hibernate or suspend runs only when
-  `REMOTERELAY_POWER_DRY_RUN` is exactly `0` or `false`.
-- The daemon never powers a PC on. Power-on needs a Wake-on-LAN packet from another device.
-- HomeKit and Matter are stubs in this project.
-- Remote key and shortcut commands arriving over Alexa are `NOT_IMPLEMENTED` unless extended
-  routing is enabled.
-- The app lock is a UI lock only. It is not a security boundary.
+## Tecnologias
 
-## Prerequisites
+TypeScript · Node.js · Electron · React · MQTT (broker aedes) · Zod · Vitest
 
-- Node.js 22 or later (`engines.node` is `>=22`).
-- Windows 10 x64 is the primary target. Linux and macOS run the tests and use their own power
-  commands.
+## Como rodar
 
-## Install
+Requisitos: **Node.js 22 ou superior**. O alvo principal é o Windows 10 x64.
 
-```
+```bash
 npm install
 ```
 
-When you only run tests and do not need the Electron binary, set `ELECTRON_SKIP_BINARY_DOWNLOAD=1`
-before `npm install` (for example `set ELECTRON_SKIP_BINARY_DOWNLOAD=1` in cmd, or
-`$env:ELECTRON_SKIP_BINARY_DOWNLOAD = "1"` in PowerShell).
+1. Inicie a nuvem simulada (HTTP em `127.0.0.1:8790`, MQTT em `127.0.0.1:1884`):
 
-## Quick start
+   ```bash
+   npm run mock-cloud
+   ```
 
-1. Start the mock cloud: `npm run mock-cloud`. It listens on `127.0.0.1:8790` (HTTP) and
-   `127.0.0.1:1884` (MQTT) and prints the seed users.
-2. Optional: in a second terminal, start the standalone daemon **as your own user**, for example
-   `$env:REMOTERELAY_DATA_DIR = "$env:TEMP\rr-daemon"; npm run daemon` in PowerShell. It starts without
-   credentials, and provisions Alexa credentials and connects MQTT once the desktop app syncs a session to it.
-   If you skip this step, the desktop app runs the same service host in-process (embedded mode).
-3. Run the desktop app in development: `npm run desktop:dev` (needs the Electron binary). Open Account and
-   sign in with `demo@remoterelay.test` / `demo-password`. Integrations > Amazon Alexa should then show
-   `Connection: connected`. The thing name there is `rr-thing-<deviceId>`.
-4. Send a simulated Alexa command: `npm run send-command -- --device <deviceId> --action power.turn_off`.
-   It prints the ack JSON and exits with 0 when the status is `SUCCEEDED` (here with `executionStatus: dry_run`),
-   otherwise 1.
+2. Em outro terminal, abra o app desktop:
 
-Other root scripts: `npm run desktop:build` builds the desktop app (renderer, main and preload) into
-`apps/desktop/dist`. `docs/REVIEW.md` has the full command list and the security review.
+   ```bash
+   npm run desktop:dev
+   ```
 
-The service named pipe uses Node's default ACL. A daemon running as LocalSystem (the WinSW default) cannot be
-reached by a standard-user desktop app, so run the daemon as your own user during development. See
-`docs/REVIEW.md` section 5.
+   Entre em **Account** com `demo@remoterelay.test` / `demo-password`. Em **Integrations > Amazon Alexa**, o status deve ficar `connected`.
 
-## Tests and typecheck
+3. Em um terceiro terminal, envie um comando simulado:
 
-```
-npx vitest run          # unit tests (also: npm test)
-npm run test:e2e        # end-to-end tests under tests/e2e
-npm run typecheck       # tsc for every workspace that has a typecheck script
-npx tsc --noEmit -p tsconfig.json   # tests/e2e and fixtures (not covered by the workspace scripts)
-npm run desktop:build   # renderer + main + preload bundles (does not launch Electron)
+   ```bash
+   npm run send-command -- --device <deviceId> --action power.turn_off
+   ```
+
+   O `deviceId` aparece na tela de integrações. A resposta mostra `executionStatus: dry_run`: nada é desligado de verdade.
+
+> Para desligar o PC de verdade, defina `REMOTERELAY_POWER_DRY_RUN=0`. Por segurança, o padrão é sempre o dry-run.
+
+## Testes
+
+```bash
+npm test               # testes unitários
+npm run test:e2e       # testes end-to-end
+npm run typecheck      # verificação de tipos
 ```
 
-## Repository layout
+## Estrutura
 
-| Path | Contents |
+| Pasta | Conteúdo |
 |---|---|
-| `packages/shared` | Zod contracts, constants and limits, i18n keys (isomorphic) |
-| `packages/core` | Domain modules: alexa, policy, provisioning, mqtt, telemetry, power, sensors, config, secrets, ipc, integrations |
-| `apps/mock-cloud` | Local stand-in for the cloud: `/v1` REST API, aedes broker, dev CLI |
-| `apps/daemon` | Headless service host (SYSTEM service role) |
-| `apps/desktop` | Electron app: main process, preload, React renderer |
-| `scripts/windows` | WinSW service template and helper scripts (documentation, not run by the build) |
-| `tests/e2e` | End-to-end tests |
-| `fixtures` | Shared MQTT command fixtures |
-| `docs` | `SPEC.md` (architecture and contracts), `REVIEW.md` (review, security notes, run commands) |
+| `packages/shared` | Contratos (Zod), constantes e textos |
+| `packages/core` | Lógica de domínio: Alexa, MQTT, energia, políticas, configuração |
+| `apps/mock-cloud` | Nuvem simulada: API REST e broker MQTT |
+| `apps/daemon` | Serviço local sem interface |
+| `apps/desktop` | App Electron (processo principal, preload e interface React) |
+| `tests/e2e` | Testes end-to-end |
 
-## Environment variables
+## Mais detalhes
 
-| Variable | Default | Used by |
-|---|---|---|
-| REMOTERELAY_API_BASE_URL | http://127.0.0.1:8790 | daemon, desktop, CLI |
-| REMOTERELAY_DATA_DIR | per `resolveDataDir` | daemon, desktop |
-| REMOTERELAY_LOG_LEVEL | info | all |
-| REMOTERELAY_SERVICE_IPC_ENDPOINT | `\\.\pipe\remoterelay.service.v1` (win) | daemon, desktop |
-| REMOTERELAY_EMBEDDED_SERVICE | 1 | desktop |
-| REMOTERELAY_POWER_DRY_RUN | 1 (dry run) | daemon |
-| REMOTERELAY_SECRET_BACKEND | dpapi (win) / file | daemon, desktop |
-| REMOTERELAY_HA_BRIDGE_PORT | 8793 | daemon |
-| REMOTERELAY_AUTH_CALLBACK_PORT | 8787 | desktop (reserved, browser flow) |
-| REMOTERELAY_ALEXA_MQTT_KEEPALIVE_SECONDS | 60 (30-1200) | core/mqtt |
-| REMOTERELAY_ALEXA_MQTT_RECONNECT_PERIOD_MS | 5000 (1000-60000) | core/mqtt |
-| REMOTERELAY_ALEXA_MQTT_PUBLISH_TIMEOUT_MS | 500 (100-500) | core/mqtt |
-| REMOTERELAY_MOCK_HTTP_PORT / _MQTT_PORT | 8790 / 1884 | mock-cloud |
-| REMOTERELAY_MOCK_DATA_FILE | (in-memory) | mock-cloud |
-| REMOTERELAY_FAKE_UPDATE | 0 | desktop (simulated updater) |
+- Arquitetura e contratos: [`docs/SPEC.md`](docs/SPEC.md)
+- Comandos, revisão e notas de segurança: [`docs/REVIEW.md`](docs/REVIEW.md)
+- Variáveis de ambiente: [`.env.example`](.env.example)
+- Rodar o daemon como serviço do Windows: [`scripts/windows/README.md`](scripts/windows/README.md)
 
-A complete, commented list is in `.env.example`.
+## Limites e segurança
 
-## Windows service
-
-The daemon can run as a Windows service through the WinSW wrapper. See
-`scripts/windows/README.md` for why `sc.exe` cannot register Node directly, and for the install
-and uninstall steps.
+- O daemon **nunca liga** o PC. Ligar exige um pacote Wake-on-LAN enviado por outro dispositivo.
+- O bloqueio do app é só de interface, não é uma barreira de segurança.
